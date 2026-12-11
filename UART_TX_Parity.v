@@ -8,7 +8,7 @@ module UART_TX (
     output reg LED
 );
 
-reg [10:0] baud_counter;
+reg [13:0] baud_counter;
 reg [3:0] bit_count;
 reg [1:0] state;
 reg [7:0] data;
@@ -31,7 +31,7 @@ begin
         LED          <= 0;
     end
 
-    else if (baud_counter == 1084)//125MHZ/115200 baud
+    else if (baud_counter == 1084)
     begin
         baud_counter <= 0;
 
@@ -44,11 +44,6 @@ begin
                 if (tx_start)
                 begin
                     data <= data_in;
-                    if (parity_mode == 1'b0)
-                        parity_bit <= ^data_in; 
-                    else
-                        parity_bit <= ~^data_in;
-
                     data_out  <= 1'b0;
                     bit_count <= 0;
                     state     <= MAIN;
@@ -66,6 +61,11 @@ begin
 
                 else if (bit_count == 8)
                 begin
+                    if (parity_mode == 1'b0)
+                        parity_bit <= ^data_in;
+                    else
+                        parity_bit <= ~^data_in;
+                        
                     data_out  <= parity_bit;
                     bit_count <= bit_count + 1'b1;
                 end
@@ -84,6 +84,13 @@ begin
                     data_out  <= 1'b1;
                 end
             end
+
+            default:
+            begin
+                state    <= IDLE;
+                data_out <= 1'b1;
+            end
+
         endcase
     end
 
@@ -94,3 +101,4 @@ begin
 end
 
 endmodule
+
